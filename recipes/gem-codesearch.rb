@@ -138,11 +138,10 @@ include_recipe 'rbenv::user'
 
 mcp_ruby_bin = "#{home}/.rbenv/versions/#{mcp_ruby_version}/bin"
 
-# Pinned because gem_package never upgrades an installed gem. mcp 1.1.0
-# advertises protocol 2026-07-28 but omits the resultType it requires, so
-# Claude Code drops every tool.
+# Pin versions because gem_package never upgrades an installed gem.
+# The MCP Skills extension requires mcp 1.9 or later.
 {
-  'mcp' => '1.5.1',
+  'mcp' => '1.10.0',
   'rack' => '3.2.8',
   'puma' => '8.1.2',
 }.each do |name, gem_version|
