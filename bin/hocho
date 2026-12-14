@@ -1,15 +1,32 @@
-#!/bin/bash
-if [[ ! -d plugins/itamae-plugin-recipe-rbenv/.git ]]; then
-  git submodule init && git submodule update
-fi
+#!/usr/bin/env ruby
+# frozen_string_literal: true
 
-# A bare `bundle` resolves to /usr/bin/bundle, and so to the macOS system
-# Ruby 2.6, in any environment that lists /usr/bin ahead of the version
-# manager; bundler 4 dies there with an unhelpful NameError about
-# Gem::Resolver::APISet::GemParser. `mise exec` does not help because it
-# keeps the ambient order, so put the mise ruby in front explicitly.
-# Environments without mise keep whatever ruby they already resolve to.
-if ruby_prefix=$(mise where ruby 2>/dev/null) && [[ -x "${ruby_prefix}/bin/bundle" ]]; then
-  PATH="${ruby_prefix}/bin:${PATH}"
-fi
-exec bundle exec hocho "$@"
+require 'open3'
+require 'tmpdir'
+
+Dir.chdir(File.expand_path('..', __dir__))
+
+# On macOS /usr/bin/bundle can precede the mise Ruby on PATH.
+begin
+  prefix, status = Open3.capture2('mise', 'where', 'ruby', err: File::NULL)
+  bin = File.join(prefix.chomp, 'bin')
+  ENV['PATH'] = "#{bin}:#{ENV['PATH']}" if status.success? && File.executable?(File.join(bin, 'bundle'))
+rescue Errno::ENOENT
+  # mise is optional.
+end
+
+unless File.exist?('plugins/itamae-plugin-recipe-rbenv/.git')
+  system('git', 'submodule', 'update', '--init', exception: true)
+end
+
+# Hocho rsyncs its config directory, even for a dry run. Copy the working
+# versions of tracked files so local recipe edits are available for testing.
+Dir.mktmpdir('hocho-') do |dir|
+  files = %w[git ls-files -z --recurse-submodules -- hocho.yml hosts.yml recipes plugins]
+  copy = ['rsync', '-a', '--safe-links', '--from0', '--files-from=-', '.', dir]
+  abort 'Failed to prepare hocho files' unless Open3.pipeline(files, copy).all?(&:success?)
+
+  env = { 'BUNDLE_GEMFILE' => File.expand_path('Gemfile') }
+  system(env, 'bundle', 'exec', 'hocho', *ARGV, chdir: dir)
+  exit($?.exitstatus || 1)
+end

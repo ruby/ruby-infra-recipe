@@ -282,6 +282,8 @@ sudo eix-update # to be automated too
 
 ### Run hocho
 
+`bin/hocho` transfers the working copies of Git-tracked files in `recipes/` and `plugins/` (including submodules), plus `hocho.yml` and `hosts.yml`. Local edits are included in both dry runs and real runs. Use `git add` before trying a new recipe or key.
+
 The specified domain is equivalent with the `Host <ip address>` in the `~/.ssh/config`.
 
 ```bash
