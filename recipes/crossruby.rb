@@ -21,25 +21,6 @@ execute 'register /swapfile in /etc/fstab' do
   not_if 'grep -q "^/swapfile " /etc/fstab'
 end
 
-# Second line of defense: if a DHCPv4 renewal fails again anyway, keep the
-# leased address instead of tearing ens5 down. netplan cannot express
-# KeepConfiguration, so drop in an override for its generated
-# /run/systemd/network/10-netplan-ens5.network.
-directory '/etc/systemd/network/10-netplan-ens5.network.d' do
-  mode '755'
-end
-
-file '/etc/systemd/network/10-netplan-ens5.network.d/keep-configuration.conf' do
-  mode '644'
-  content "[Network]\nKeepConfiguration=dhcp\n"
-  notifies :run, 'execute[reload systemd-networkd]'
-end
-
-execute 'reload systemd-networkd' do
-  command 'networkctl reload'
-  action :nothing
-end
-
 # start-cross-rubyci probes each cross compiler with Util.search_command and
 # skips targets whose compiler is missing, so this list is what makes the
 # linux/mingw targets actually build. mips (big-endian) and s390 are also
@@ -131,3 +112,7 @@ execute 'remove old wasi-sdk/android-ndk versions' do
   command %Q{cd #{opt} && for d in wasi-sdk-[0-9]* android-ndk-r*; do [ -e "$d" ] || continue; #{keep_current}; rm -rf "$d"; done && rm -f /home/chkbuild/wasi-sdk-*.tar.gz}
   only_if %Q{cd #{opt} && { for d in wasi-sdk-[0-9]* android-ndk-r*; do [ -e "$d" ] || continue; #{keep_current}; echo "$d"; done; ls /home/chkbuild/wasi-sdk-*.tar.gz 2>/dev/null; } | grep -q .}
 end
+
+# Second line of defense after the swapfile above. Last, because the reload
+# briefly drops the network.
+include_recipe "networkd-keep-dhcp"

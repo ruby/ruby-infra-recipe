@@ -249,3 +249,6 @@ execute 'reload nginx' do
   command 'nginx -t && systemctl reload nginx'
   action :nothing
 end
+
+# Last, because the reload briefly drops the network.
+include_recipe "networkd-keep-dhcp"
