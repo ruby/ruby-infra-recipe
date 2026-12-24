@@ -6,6 +6,7 @@
 # /srv/gems and the csearch indexes.
 
 include_recipe "setup-users"
+include_recipe "networkd-keep-dhcp"
 
 package 'git'
 package 'ruby'
