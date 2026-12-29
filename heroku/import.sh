@@ -37,7 +37,7 @@ import heroku_app.dev_meeting dev-meeting
 import heroku_formation.dev_meeting_web dev-meeting:web
 import heroku_addon.dev_meeting_scheduler ca279298-dfe4-4ef1-9348-e4723cd992e5
 import heroku_app.h1_channel_creator h1-channel-creator
-import heroku_formation.h1_channel_creator_web h1-channel-creator:web
+import heroku_formation.h1_channel_creator_worker h1-channel-creator:worker
 import heroku_app.play_ruby play-ruby
 import heroku_formation.play_ruby_web play-ruby:web
 import heroku_app.ruboty_ruby_jp ruboty-ruby-jp
