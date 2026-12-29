@@ -1,7 +1,7 @@
 resource "heroku_app" "staging_blade_ruby_lang" {
   name   = "staging-blade-ruby-lang"
   region = "us"
-  stack  = "heroku-22"
+  stack  = "heroku-24"
 
   buildpacks = ["heroku/ruby"]
 
