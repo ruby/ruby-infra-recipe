@@ -53,6 +53,32 @@ resource "fastly_service_vcl" "archive" {
     weight                = 100
   }
 
+  # The blade.ruby-lang.org app, only for the home page, which the bucket doesn't
+  # have. Unlike /mcp, the page is cached, so this is shielded near the app.
+  backend {
+    address               = "blade-ruby-lang-04e4ab5bf58c.herokuapp.com"
+    auto_loadbalance      = false
+    between_bytes_timeout = 10000
+    connect_timeout       = 1000
+    error_threshold       = 0
+    first_byte_timeout    = 15000
+    keepalive_time        = 0
+    max_conn              = 200
+    max_lifetime          = 0
+    max_use               = 0
+    name                  = "blade-ruby-lang"
+    override_host         = "blade-ruby-lang-04e4ab5bf58c.herokuapp.com"
+    port                  = 443
+    prefer_ipv6           = false
+    request_condition     = "url-is-home"
+    shield                = "iad-va-us"
+    ssl_cert_hostname     = "blade-ruby-lang-04e4ab5bf58c.herokuapp.com"
+    ssl_check_cert        = true
+    ssl_sni_hostname      = "blade-ruby-lang-04e4ab5bf58c.herokuapp.com"
+    use_ssl               = true
+    weight                = 100
+  }
+
   # A shielded miss runs the logging endpoint at both POPs, so one request
   # becomes two events carrying the same byte count. The edge sets Fastly-FF when
   # it forwards to the shield, so this keeps the edge line, which is the one with
@@ -66,17 +92,24 @@ resource "fastly_service_vcl" "archive" {
   }
 
   condition {
+    name      = "url-is-home"
+    priority  = 10
+    statement = "req.url.path == \"/\""
+    type      = "REQUEST"
+  }
+
+  condition {
     name      = "url-is-mcp"
     priority  = 10
     statement = "req.url.path == \"/mcp\""
     type      = "REQUEST"
   }
 
-  # Keeps the archive's plain text Content-Type off the MCP app's JSON responses.
+  # Keeps the archive's plain text Content-Type off the responses of the apps.
   condition {
-    name      = "url-is-not-mcp"
+    name      = "url-is-archive"
     priority  = 10
-    statement = "req.url.path != \"/mcp\""
+    statement = "req.url.path != \"/mcp\" && req.url.path != \"/\""
     type      = "CACHE"
   }
 
@@ -96,7 +129,7 @@ resource "fastly_service_vcl" "archive" {
 
   header {
     action          = "set"
-    cache_condition = "url-is-not-mcp"
+    cache_condition = "url-is-archive"
     destination     = "http.Content-Type"
     ignore_if_set   = false
     name            = "Add Content Type"
