@@ -171,7 +171,7 @@ resource "fastly_service_dictionary_items" "docs_versions" {
   manage_items  = false
 
   items = {
-    latest = "4.0"
-    master = "4.1"
+    latest = "4.1"
+    master = "4.2"
   }
 }
